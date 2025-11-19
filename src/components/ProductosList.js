@@ -1,78 +1,57 @@
 // src/components/ProductosList.js
 
 import React, { useEffect, useState } from 'react';
-import { collection, getDocs } from 'firebase/firestore'; 
-// Importa la instancia de Firestore desde tu archivo de configuración
-// Asegúrate de que la ruta sea correcta según donde hayas puesto firebaseConfig.js
-import { db } from '../firebaseConfig'; 
+import { supabase } from '../supabaseClient'; // Importa el cliente de Supabase
 
 function ProductosList() {
-  // Estado para almacenar la lista de productos
   const [productos, setProductos] = useState([]);
-  // Estado para indicar si los datos están cargando
   const [loading, setLoading] = useState(true);
-  // Estado para manejar cualquier error que pueda ocurrir
   const [error, setError] = useState(null);
 
-  // useEffect se ejecuta después del renderizado inicial y cada vez que sus dependencias cambian.
-  // El array vacío `[]` al final significa que solo se ejecutará una vez, al montar el componente.
   useEffect(() => {
     const getProductos = async () => {
       try {
-        // console.log para ver en la consola del navegador que se está iniciando la carga
-        console.log("Iniciando la carga de productos desde Firestore...");
+        console.log("Iniciando la carga de productos desde Supabase...");
         
-        // 1. Obtener una referencia a la colección 'Productos' en Firestore
-        // 'db' es la instancia de Firestore que importamos.
-        // 'Productos' es el nombre de tu colección.
-        const productosCollectionRef = collection(db, 'Productos'); 
+        // 1. Obtener los productos desde la tabla 'productos'
+        const { data, error } = await supabase
+          .from('productos')
+          .select('*');
         
-        // 2. Obtener todos los documentos de esa colección
-        // `getDocs` devuelve un `QuerySnapshot` que contiene los documentos.
-        const snapshot = await getDocs(productosCollectionRef);
-        
-        // Comprobar si la colección está vacía
-        if (snapshot.empty) {
-          console.log("¡La colección 'Productos' está vacía! No hay productos para mostrar.");
-          setProductos([]); // Asegurarse de que el array de productos esté vacío
+        if (error) throw error;
+
+        // 2. Verificar si la respuesta es vacía
+        if (data.length === 0) {
+          console.log("¡No hay productos en la base de datos!");
+          setProductos([]);
         } else {
-          // 3. Mapear los documentos del snapshot a un array de objetos JavaScript.
-          // Por cada documento (doc), extraemos sus datos (`doc.data()`)
-          // y su ID (`doc.id`), que es útil para las `keys` en React.
-          const fetchedProducts = snapshot.docs.map(doc => ({ 
-            id: doc.id, 
-            ...doc.data() 
-          }));
-          setProductos(fetchedProducts); // Actualizar el estado con los productos obtenidos
-          console.log("Productos obtenidos con éxito:", fetchedProducts);
+          setProductos(data);
+          console.log("Productos obtenidos con éxito:", data);
         }
-        
-        setLoading(false); // Indicar que la carga ha terminado
+
+        setLoading(false); // Finaliza el estado de carga
       } catch (err) {
-        // Capturar y registrar cualquier error que ocurra durante la operación
         console.error("Error al obtener los productos:", err.message);
         setError("Error al cargar los productos. Por favor, inténtalo de nuevo más tarde.");
-        setLoading(false); // Indicar que la carga ha terminado, incluso si fue con error
+        setLoading(false);
       }
     };
 
     getProductos(); // Llamar a la función para obtener los productos
-  }, []); // Dependencias vacías: solo se ejecuta una vez al montar
+  }, []);
 
-  // Lógica de renderizado condicional basada en el estado
   if (loading) {
-    return <p>Cargando productos...</p>; // Muestra esto mientras los datos están cargando
+    return <p>Cargando productos...</p>;
   }
 
   if (error) {
-    return <p style={{ color: 'red', fontWeight: 'bold' }}>{error}</p>; // Muestra el mensaje de error si algo falló
+    return <p style={{ color: 'red', fontWeight: 'bold' }}>{error}</p>;
   }
 
   if (productos.length === 0) {
-    return <p>Actualmente no hay productos disponibles en la tienda.</p>; // Si no hay productos
+    return <p>Actualmente no hay productos disponibles en la tienda.</p>;
   }
 
-  // Si hay productos, los renderizamos
   return (
     <div style={{ padding: '20px' }}>
       <h1>Nuestros Deliciosos Productos</h1>
@@ -83,7 +62,7 @@ function ProductosList() {
       }}>
         {productos.map(producto => (
           <div
-            key={producto.id}
+            key={producto.idproducto}
             style={{
               border: '1px solid #e0e0e0',
               borderRadius: '8px',
@@ -94,9 +73,9 @@ function ProductosList() {
               justifyContent: 'space-between'
             }}
           >
-            {producto.imagenUrl ? (
+            {producto.imagen_url ? (
               <img
-                src={producto.imagenUrl}
+                src={producto.imagen_url}
                 alt={producto.nombreproducto || 'Producto sin nombre'}
                 style={{
                   width: '100%',

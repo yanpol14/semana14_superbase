@@ -9,6 +9,7 @@
     "eject": "react-scripts eject"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.83.0",
     "autoprefixer": "^10.4.2",
     "firebase": "^12.5.0",
     "postcss": "^8.4.5",
